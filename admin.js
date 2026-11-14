@@ -382,7 +382,7 @@ function serializeRegion(el) {
 }
 
 /* ---------- item tools (move / duplicate / delete) ---------- */
-const LIST_PARENTS = '.grid,.timeline,.steps,.stats,.nowbar,.tags,.values,.promise,.contact-grid,.grid4,.vm,.btns,.socials';
+const LIST_PARENTS = '.grid,.timeline,.steps,.stats,.nowbar,.contact-mini,.tags,.values,.promise,.contact-grid,.grid4,.vm,.btns,.socials';
 function isItem(n, p) {
   if (p.matches('.cbox,.opanel,.office-info')) return n.classList.contains('row');
   if (p.matches('dl')) return n.tagName === 'DIV';
@@ -522,7 +522,6 @@ function openModal(node) { ui.modalBack.textContent = ''; ui.modalBack.append(no
 function closeModal() { ui.modalBack.classList.remove('on'); }
 
 function openSettings() {
-  const words = h('textarea', {}); words.value = (settings.typing && settings.typing.length ? settings.typing : (window.SITE ? window.SITE.getWords() : [])).join('\n');
   const rows = regions().map(([name, el]) => {
     const edited = typeof overrides[name] === 'string';
     const b = h('button', { class: 'cms-btn danger', onclick: () => resetRegion(name, el) }, 'Reset');
@@ -531,15 +530,9 @@ function openSettings() {
   });
   openModal(h('div', { class: 'cms-modal' },
     h('h3', {}, 'Site settings'),
-    h('p', {}, 'Typing animation in the hero, one phrase per line.'),
-    words,
+    h('p', {}, 'Change the profile photo shown on the site, or restore the original photo.'),
     h('div', { class: 'foot' },
-      h('button', { class: 'cms-btn', onclick: () => { if (!editing) enterEdit(); settings.photo = ''; CMS.setPhoto(''); setDirty(true); closeModal(); toast('Photo reset. Press Save.'); } }, 'Reset photo'),
-      h('button', { class: 'cms-btn pri', onclick: () => {
-        const list = words.value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 12);
-        settings.typing = list; if (window.SITE) window.SITE.setWords(list.length ? list : window.SITE.getWords());
-        if (!editing) enterEdit(); setDirty(true); closeModal(); toast('Typing text updated. Press Save.');
-      } }, 'Apply')),
+      h('button', { class: 'cms-btn', onclick: () => { if (!editing) enterEdit(); settings.photo = ''; CMS.setPhoto(''); setDirty(true); closeModal(); toast('Photo reset. Press Save.'); } }, 'Reset photo')),
     h('h3', { style: 'margin-top:20px' }, 'Reset a section'),
     h('p', {}, 'Go back to the original design of one section. Press Save afterwards.'),
     ...rows,
