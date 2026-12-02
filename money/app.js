@@ -124,12 +124,17 @@
   }
   function rpc(name, args) { return rest('rpc/' + name, { method: 'POST', body: JSON.stringify(args) }); }
 
+  /* totals for the last N days, counting today */
+  var PERIODS = { '1': ['Today', 'Today'], '3': ['3 days', 'Last 3 days'], '7': ['1 week', 'Last 7 days'], '30': ['1 month', 'Last 30 days'] };
+  function daysAgo(n) { var d = new Date(); d.setDate(d.getDate() - n); return iso(d); }
+
   /* ---------- state ---------- */
   var S = {
     book: BOOKS[ls('money.book')] ? ls('money.book') : 'BDT',
     month: monthStart(new Date()),
     tab: 'home',
-    entries: [], summary: { capital: 0, income: 0, expense: 0 }, monthly: [],
+    period: PERIODS[ls('money.period')] ? ls('money.period') : '1',
+    entries: [], recent: [], summary: { capital: 0, income: 0, expense: 0 }, monthly: [],
     loaded: false, offline: false
   };
   var app = document.getElementById('app');
@@ -181,6 +186,10 @@
     els.mlabel = h('b', {}, '');
     els.next = h('button', { type: 'button', class: 'nav', 'aria-label': 'Next month', onclick: function () { setMonth(1); } }, icon('right'));
     els.mIn = h('b', { class: 'pos' }, ''); els.mOut = h('b', { class: 'neg' }, ''); els.mNet = h('b', {}, '');
+    els.pseg = h('div', { class: 'seg pseg', role: 'tablist', 'aria-label': 'Period' }, Object.keys(PERIODS).map(function (k) {
+      return h('button', { type: 'button', role: 'tab', 'data-p': k, onclick: function () { S.period = k; ls('money.period', k); paintPeriod(); } }, PERIODS[k][0]);
+    }));
+    els.pIn = h('b', {}, '…'); els.pOut = h('b', {}, '…'); els.pNet = h('b', {}, '…'); els.pRange = h('small', {}, '');
     els.view = h('section', { class: 'view' });
     els.home = h('div', {});
     els.tabbar = h('nav', { class: 'tabbar' },
@@ -201,6 +210,13 @@
         h('div', { class: 'quick' },
           quickBtn('income', 'Income'), quickBtn('expense', 'Expense'), quickBtn('capital', 'Add fund')),
         installHint(),
+        h('section', { class: 'period' },
+          h('div', { class: 'phead' }, h('b', {}, 'Summary'), els.pRange),
+          els.pseg,
+          h('div', { class: 'ptiles' },
+            h('div', { class: 'pt in' }, h('span', {}, icon('income', 16), 'Income'), els.pIn),
+            h('div', { class: 'pt out' }, h('span', {}, icon('expense', 16), 'Expense'), els.pOut)),
+          h('div', { class: 'pnet' }, h('span', {}, 'Net (income − expense)'), els.pNet)),
         h('div', { class: 'month' },
           h('button', { type: 'button', class: 'nav', 'aria-label': 'Previous month', onclick: function () { setMonth(-1); } }, icon('left')),
           els.mlabel, els.next),
@@ -257,17 +273,18 @@
     Promise.all([
       rpc('money_summary', { p_book: book }),
       rest('money_entries?book=eq.' + book + '&entry_date=gte.' + from + '&entry_date=lt.' + to + '&select=id,kind,amount,category,note,entry_date&order=entry_date.desc,id.desc&limit=2000'),
-      rpc('money_monthly', { p_book: book, p_months: 6 })
+      rpc('money_monthly', { p_book: book, p_months: 6 }),
+      rest('money_entries?book=eq.' + book + '&kind=in.(income,expense)&entry_date=gte.' + daysAgo(29) + '&select=kind,amount,entry_date&limit=5000')
     ]).then(function (res) {
       if (book !== S.book || month !== iso(S.month)) return;
       S.summary = (res[0] && res[0][0]) || { capital: 0, income: 0, expense: 0 };
-      S.entries = res[1] || []; S.monthly = res[2] || []; S.loaded = true; S.offline = false;
-      ls(cacheKey(), JSON.stringify({ summary: S.summary, entries: S.entries, monthly: S.monthly }));
+      S.entries = res[1] || []; S.monthly = res[2] || []; S.recent = res[3] || []; S.loaded = true; S.offline = false;
+      ls(cacheKey(), JSON.stringify({ summary: S.summary, entries: S.entries, monthly: S.monthly, recent: S.recent }));
       paint();
     }).catch(function (e) {
       if (e.code === 'signed-out') { showLogin('Please sign in again.'); return; }
       var c = null; try { c = JSON.parse(ls(cacheKey()) || 'null'); } catch (x) { c = null; }
-      if (c) { S.summary = c.summary; S.entries = c.entries; S.monthly = c.monthly; S.loaded = true; }
+      if (c) { S.summary = c.summary; S.entries = c.entries; S.monthly = c.monthly; S.recent = c.recent || []; S.loaded = true; }
       S.offline = true; paint();
       toast(navigator.onLine ? 'Could not load data. Showing saved copy.' : 'Offline. Showing the last saved data.', true);
     }).then(function () { els.view.classList.remove('loading'); });
@@ -282,7 +299,22 @@
     els.mIn.textContent = money(mi, S.book); els.mOut.textContent = money(mo, S.book);
     els.mNet.textContent = (mi - mo > 0 ? '+' : '') + signed(mi - mo, S.book);
     els.mNet.className = mi - mo < 0 ? 'neg' : mi - mo > 0 ? 'pos' : '';
+    paintPeriod();
     paintView();
+  }
+
+  function paintPeriod() {
+    var n = Number(S.period), from = daysAgo(n - 1), to = today(), pi = 0, po = 0;
+    Array.prototype.forEach.call(els.pseg.children, function (x) { var on = x.dataset.p === S.period; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+    S.recent.forEach(function (x) {
+      if (x.entry_date < from || x.entry_date > to) return;
+      if (x.kind === 'income') pi += Number(x.amount); else if (x.kind === 'expense') po += Number(x.amount);
+    });
+    var fmt = function (s) { return new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+    els.pRange.textContent = n === 1 ? fmt(to) : fmt(from) + ' – ' + fmt(to);
+    els.pIn.textContent = money(pi, S.book); els.pOut.textContent = money(po, S.book);
+    els.pNet.textContent = (pi - po > 0 ? '+' : '') + signed(pi - po, S.book);
+    els.pNet.className = pi - po < 0 ? 'neg' : pi - po > 0 ? 'pos' : '';
   }
 
   function paintView() {
