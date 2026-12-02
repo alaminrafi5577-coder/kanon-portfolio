@@ -1,0 +1,16 @@
+{
+  "name": "Kanon Money",
+  "short_name": "Money",
+  "description": "Private money manager: separate BDT and RM books with capital, income and expense.",
+  "start_url": "/money/",
+  "scope": "/money/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a1220",
+  "theme_color": "#0a1220",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
