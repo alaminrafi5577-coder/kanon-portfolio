@@ -1,6 +1,6 @@
 /* Offline support for the app shell only. Money data is never cached here
    (Supabase requests go to another origin and are left alone). */
-const CACHE = 'money-v1';
+const CACHE = 'money-v2';
 const SHELL = ['./', 'index.html', 'app.js', 'app.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
