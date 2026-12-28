@@ -46,7 +46,7 @@
 
   function statsHtml(p) {
     var l = Number(p.like_count) || 0, c = Number(p.comment_count) || 0;
-    return (l ? '<span>👍 ' + l + '</span>' : '') + (c ? '<button type="button" class="plink" data-act="comments">' + plural(c, 'comment') + '</button>' : '');
+    return (l ? '<span>' + plural(l, 'like') + '</span>' : '') + (c ? '<button type="button" class="plink" data-act="comments">' + plural(c, 'comment') + '</button>' : '');
   }
 
   function card(p) {
@@ -60,14 +60,14 @@
     }
     var social = HAS ?
       '<div class="pstats">' + statsHtml(p) + '</div>' +
-      '<div class="pacts"><button type="button" data-act="like" class="' + (LIKED[p.id] ? 'on' : '') + '">' + (LIKED[p.id] ? '👍 Liked' : '👍 Like') + '</button>' +
-      '<button type="button" data-act="comments">💬 Comment</button><button type="button" data-act="share">↗ Share</button></div>' +
+      '<div class="pacts"><button type="button" data-act="like" class="' + (LIKED[p.id] ? 'on' : '') + '">' + (LIKED[p.id] ? 'Liked' : 'Like') + '</button>' +
+      '<button type="button" data-act="comments">Comment</button><button type="button" data-act="share">Share</button></div>' +
       '<div class="pshare" hidden></div><div class="pcom" hidden></div>' : '';
     var tools = S.admin ? '<div class="ptools"><button type="button" data-act="pin">' + (p.pinned ? '📌 Unpin' : '📌 Pin') + '</button><button type="button" data-act="edit">✎ Edit</button><button type="button" data-act="del">🗑 Delete</button></div>' : '';
     return '<article class="post glass reveal" id="post-' + Number(p.id) + '" data-id="' + Number(p.id) + '">' +
       '<header class="phead"><span class="pav"></span><div><b>Md. Kanon Ahmed</b><small title="' + esc(full(d)) + '">' + esc(ago(d)) + '</small></div>' +
-      (p.pinned ? '<span class="ppin">📌 Pinned</span>' : '') +
-      '<span class="pkind k-' + esc(KINDS[p.kind] ? p.kind : 'update') + '">' + k[0] + ' ' + k[1] + '</span></header>' +
+      (p.pinned ? '<span class="ppin">Pinned</span>' : '') +
+      '<span class="pkind k-' + esc(KINDS[p.kind] ? p.kind : 'update') + '">' + k[1] + '</span></header>' +
       (p.title ? '<h3 class="ptitle">' + esc(p.title) + '</h3>' : '') +
       (p.body ? '<div class="pbody">' + linkify(p.body) + '</div>' : '') + gal + social + tools + '</article>';
   }
@@ -138,7 +138,7 @@
   }
   function paintLike(art, p) {
     var b = art.querySelector('[data-act="like"]'), on = !!LIKED[p.id];
-    b.className = on ? 'on' : ''; b.textContent = on ? '👍 Liked' : '👍 Like';
+    b.className = on ? 'on' : ''; b.textContent = on ? 'Liked' : 'Like';
     art.querySelector('.pstats').innerHTML = statsHtml(p);
   }
   function like(art, p) {
@@ -159,7 +159,7 @@
   function share(art, p) {
     var box = art.querySelector('.pshare'), url = postUrl(p), text = (p.title || (p.body || '').slice(0, 80) || 'Blog post by Md. Kanon Ahmed');
     if (!box.hidden) { box.hidden = true; return; }
-    box.innerHTML = '<button type="button" data-share="copy">🔗 Copy link</button>' +
+    box.innerHTML = '<button type="button" data-share="copy">Copy link</button>' +
       '<a target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(text + ' ' + url) + '">WhatsApp</a>' +
       '<a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url) + '">Facebook</a>' +
       '<a target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url) + '">LinkedIn</a>' +
